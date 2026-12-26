@@ -1,9 +1,9 @@
-### ZUUM
+## ZUUM
 
-## Description
+### Description
    It is a meeting app, solely focused and centered around meetings exclusively
 
-## Technologies
+### Technologies
 - Frontend: Svelte.
 - Backend: Golang.
 - Database: Typesense.
@@ -14,7 +14,7 @@
 - 
 
 
-## Schemas
+### Schemas
  ```go
 
  //for unauthenticated users
@@ -184,7 +184,7 @@
  ```
 
 
-## Cache
+### Cache
 This is where the codes we generate for the user to login will leave.
 ```go 
   key := "code:access:"+userId
@@ -198,11 +198,11 @@ This is where the codes we generate for the user to login will leave.
 ```
 
 
-## Worker
+### Worker
 This is going to be a module whose sole purpose is to go through all the meetings and start the ones that are scheduled to start today (which is create a meeting room)
 
 
-## Routes
+### Routes
 - /meetings [GET] -> Get all meetings.
 - /meetings/{meetingId} [GET] -> Get a meeting.
 - /meetings [POST] -> Create a new meeting.
@@ -224,9 +224,9 @@ This is going to be a module whose sole purpose is to go through all the meeting
 - /access/refresh [POST] -> Refresh an access token (don't forget to also rotate the refresh token).
 
 
-## External Services
+### External Services
 - Private Mail.
 - WebRTC. 
 - Cloudflare R2 for Object Storage.
 
-### WebRTC Part
+## WebRTC
