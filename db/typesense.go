@@ -6,7 +6,7 @@ import (
 	"sync"
 
   "github.com/typesense/typesense-go/v4/typesense"
-	"zuum"
+	"github.com/austin230196/zuum"
 )
 
 

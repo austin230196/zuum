@@ -10,9 +10,14 @@ import (
 	"github.com/typesense/typesense-go/v4/typesense/api"
 	"github.com/typesense/typesense-go/v4/typesense/api/pointer"
 
-	"zuum/db"
+	"github.com/austin230196/zuum/db"
+	"github.com/austin230196/zuum/types"
 )
 
+
+var (
+	userCollection = "users"
+)
 
 
 type UserRepository struct {
@@ -23,22 +28,21 @@ type UserRepository struct {
 
 func GetUserSchema() * api.CollectionSchema {
 	return &api.CollectionSchema{
-		Name: "users",
+		Name: userCollection,
 		Fields: []api.Field{
 			{Name: "id", Type: "auto"},
 			{Name: "first_name", Type: "auto"},
 			{Name: "other_names", Type: "auto"},
 			{Name: "email", Type: "auto"},
-			{Name: "avatar", Type: "auto"},
+			{Name: "last_name", Type: "auto"},
 			{Name: "updated_at", Type: "auto"},
 			{Name: "created_at", Type: "auto"},
-			{Name: "status", Type: "auto"},
 		},
 	}
 }
 
-func convertMapToUser(m map[string]interface{}) (*User, error) {
-	t := new(User)
+func convertMapToUser(m map[string]interface{}) (*types.User, error) {
+	t := new(types.User)
 	if b, err := json.Marshal(m); err != nil {
     return nil, err
 	}else {
@@ -53,7 +57,6 @@ func convertMapToUser(m map[string]interface{}) (*User, error) {
 
 func NewUserRepository() *UserRepository {
   dbb := db.GetDB()
-	collection := "users"
 	foundCollections := []string{}
 
 	//get current collections
@@ -68,8 +71,8 @@ func NewUserRepository() *UserRepository {
 	}
 
 	//create collections
-	if(!slices.Contains(foundCollections, collection)){
-		collectionSchema := GetSchema()
+	if(!slices.Contains(foundCollections, userCollection)){
+		collectionSchema := GetUserSchema()
 		if collectionSchema == nil {
 			log.Fatalln("[*] ❌💥 collection schema not found")
 		}
@@ -81,12 +84,11 @@ func NewUserRepository() *UserRepository {
 		log.Println("[*] 🗄️✅ Collection", collectionResponse, "created successfully 🎉")
 	}
 
-	return &UserRepository{dbb, collection}
+	return &UserRepository{dbb, userCollection}
 }
 
 
-func (u *UserRepository) Create(ctx context.Context, first_name, other_names, email string) (*User, error) {
-	user := NewUser(first_name, other_names, email)
+func (u *UserRepository) Create(ctx context.Context, user *types.User) (*types.User, error) {
 	ur, err := u.db.Collection(u.collection).Documents().Create(ctx, user, &api.DocumentIndexParameters{})
 	if err != nil {
 		return nil, err
@@ -103,7 +105,7 @@ func (u *UserRepository) Create(ctx context.Context, first_name, other_names, em
 	return newUser, nil
 }
 
- func (u *UserRepository) GetAll(ctx context.Context, limit, offset int) ([]*User, error) {
+ func (u *UserRepository) GetAll(ctx context.Context, limit, offset int) ([]*types.User, error) {
 	res, err := u.db.Collection(u.collection).Retrieve(ctx)
 	if err != nil {
     log.Println("[*] 🔍❌ GetAll error:", err.Error())
@@ -123,7 +125,7 @@ func (u *UserRepository) Create(ctx context.Context, first_name, other_names, em
   return nil, nil
 }
 
-func (u *UserRepository) Get(ctx context.Context, id string) (*User, error) {
+func (u *UserRepository) Get(ctx context.Context, id string) (*types.User, error) {
 	res, err := u.db.Collection(u.collection).Document(id).Retrieve(ctx)
 	if err != nil {
 		return nil, err
@@ -138,7 +140,7 @@ func (u *UserRepository) Get(ctx context.Context, id string) (*User, error) {
 	return foundUser, nil
 }
 
-func (u *UserRepository) Search(ctx context.Context, key string, value interface{}) ([]*User, error){
+func (u *UserRepository) Search(ctx context.Context, key string, value interface{}) ([]*types.User, error){
 	searchParams := &api.SearchCollectionParams{
 		QueryBy: pointer.String(key),
 		Q: pointer.String(value.(string)),
@@ -148,7 +150,7 @@ func (u *UserRepository) Search(ctx context.Context, key string, value interface
 		return nil, err
 	}
 
-	users := []*User{}
+	users := []*types.User{}
 	for _, hit := range *res.Hits {
 		if user, err := convertMapToUser(*hit.Document); err != nil {
 			return nil, err
@@ -160,7 +162,7 @@ func (u *UserRepository) Search(ctx context.Context, key string, value interface
 	return users, nil
 }
 
-func (u *UserRepository) Update(ctx context.Context, user *User) (string, error) {
+func (u *UserRepository) Update(ctx context.Context, user *types.User) (string, error) {
 	res, err := u.db.Collection(u.collection).Documents().Update(ctx, user, &api.UpdateDocumentsParams{})
 	if err != nil {
     log.Println("[*] 🔍❌ Update error:", err.Error())

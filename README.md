@@ -32,6 +32,7 @@
      OtherNames string `json:"other_names"`;
      Email string `json:"email"`;
      CreatedAt time.Time `json:"created_at"`;
+     UpdatedAt time.Time `json:"updated_at"`;
  }
  func NewUser(firstName, lastName, otherNames, email string) *User;
 
@@ -53,43 +54,6 @@
      MeetingStatusEnded
      MeetingStatusFinished
  )
- func (m MeetingStatus) String() string {
-     switch m {
-         case MeetingStatusPending:
-         return "pending"
-         case MeetingStatusActive:
-         return "active"
-         case MeetingStatusEnded:
-         return "ended"
-         case MeetingStatusFinished:
-         return "finished"
-         default:
-         return "unknown"
-     }
- }
- func (m *MeetingStatus) UnmarshalJSON(d []byte) error {
-     var s string;
-     if err := json.Unmarshal(d, &s); err != nil {
-         log.Println("json unmarshal error ", err.Error())
-         return err
-     }
-     switch s {
-         case MeetingStatusPending.String():
-         *m = MeetingStatusPending
-         break
-         case MeetingStatusActive.String():
-         *m = MeetingStatusActive
-         break
-         case MeetingStatusFinished.String():
-         *m = MeetingStatusFinished
-         break
-         case MeetingStatusEnded.String():
-         *m = MeetingStatusEnded
-         break
-         default:
-         return fmt.Errorf("invalid meeting status: (%s) \n", s)
-     }
- }
 
  type Meeting struct {
      Id uuid.UUID `json:"id"`;
@@ -107,23 +71,25 @@
  func (m *Meeting) RemainingMinutes() time.Duration;
  
  type Participant struct {
+     Id uuid.UUID `json:"id"`;
+     Room uuid.UUID `json:"room"`;
      User uuid.UUID `json:"user"`;
      JoinedAt time.Time `json:"joined_at"`;
      LeftAt *time.Time `json:"left_at"`;
  }
- func NewParticipant(user uuid.UUID) *Participant;
+ func NewParticipant(user uuid.UUID, room uuid.UUID) *Participant;
 
  type MeetingRoom struct {
      Id uuid.UUID `json:"id"`;
      Meeting uuid.UUID `json:"meeting"`
-     Participants map[Connection]*Participant `json:"participant"`;
      CreatedAt time.Time `json:"created_at"`;
      ClosedAt *time.Time `json:"closed_at"`;
  }
  func NewMeetingRoom(meetingId uuid.UUID) *MeetingRoom;
  func (m *MeetingRoom) GetMessages() []Message;
- func (m *MeetingRoom) AddParticipant(p Connection) error;
- func (m *MeetingRoom) RemoveParticipant(p Connection) error;
+ func (m *MeetingRoom) ParticipantExists(p *Conn) bool;
+ func (m *MeetingRoom) AddParticipant(userId uuid.UUID, p Connection) error;
+ func (m *MeetingRoom) RemoveParticipant(userId uuid.UUID, p Connection) error;
  func (m *MeetingRoom) Close() error;
 
  type MessageType uint8
@@ -133,46 +99,9 @@
      MessageTypeImage
      MessageTypeText
  )
- func (m MessageType) String() string {
-     switch m {
-         case MessageTypeVideo:
-         return "video"
-         case MessageTypeAudio:
-         return "audio"
-         case MessageTypeImage:
-         return "image"
-         case MessageTypeText:
-         return "text"
-         default:
-         return "unknown"
-     }
- }
- func (m *MessageType) UnmarshalJSON(d []byte) error {
-     var s string;
-     if err := json.Unmarshal(d, &s); err != nil {
-         log.Println("json unmarshal error ", err.Error())
-         return err
-     }
-     switch s {
-         case MessageTypeVideo.String():
-         *m = MessageTypeVideo
-         break
-         case MessageTypeAudio.String():
-         *m = MessageTypeAudio
-         break
-         case MessageTypeImage.String():
-         *m = MessageTypeImage
-         break
-         case MessageTypeText.String():
-         *m = MessageTypeText
-         break
-         default:
-         return fmt.Errorf("invalid message type: (%s) \n", s)
-     }
- }
 
  type Message struct {
-     Id int32 `json:"id"`;
+     Id uuid.UUID `json:"id"`;
      Room uuid.UUID `json:"room"`;
      Type MessageType `json:"type"`;
      Message string `json:"message"`;
@@ -222,6 +151,27 @@ This is going to be a module whose sole purpose is to go through all the meeting
 - /access/verify [POST] -> Verify code belongs to account.
 - /access [GET] -> Get a user's access details.
 - /access/refresh [POST] -> Refresh an access token (don't forget to also rotate the refresh token).
+
+
+### Services
+```go 
+
+type UserService struct {
+    repo *UserRepository;
+    cache *Cache;
+}
+func NewUserService(repo *UserRepository, cache *Cache) *UserService;
+func (u *UserService) GrantAccess(email string) (*User, error);
+func (u *UserService) VerifyAccess(email, code string) (*User, error);
+func (u *UserService) GetUserdata(id string) (*User, error);
+
+type SessionService struct {
+    repo *SessionRepository;
+    cache *Cache;
+}
+func NewSession(repo *SessionRepository, cache *Cache) *SessionService;
+func (s *SessionService) CreateSessionPair(user *User) ((*SessionService, *SessionService), error);
+```
 
 
 ### External Services
